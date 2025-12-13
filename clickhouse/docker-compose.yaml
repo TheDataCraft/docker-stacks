@@ -1,0 +1,109 @@
+version: "3.8"
+
+# =======================
+# Common runtime settings
+# =======================
+x-clickhouse-common: &clickhouse-common
+  restart: unless-stopped
+  ulimits:
+    nofile:
+      soft: 262144
+      hard: 262144
+  networks:
+    - ch_net
+  environment:
+    CLICKHOUSE_USER: admin
+    CLICKHOUSE_PASSWORD: admin
+
+# =======================
+# ClickHouse SERVER base
+# =======================
+x-clickhouse-server: &clickhouse-server
+  <<: *clickhouse-common
+  image: clickhouse/clickhouse-server:24.3
+  volumes:
+    - ./config/config.xml:/etc/clickhouse-server/config.xml:ro
+    - ./config/users.xml:/etc/clickhouse-server/users.xml:ro
+
+# =======================
+# ClickHouse KEEPER base
+# =======================
+x-clickhouse-keeper: &clickhouse-keeper
+  <<: *clickhouse-common
+  image: clickhouse/clickhouse-keeper:24.3
+  # command: ["clickhouse-keeper", "--config-file=/etc/clickhouse-keeper/keeper.xml"]
+  command: ["clickhouse-keeper",]
+
+services:
+
+  # ---------- Keeper ----------
+  keeper1:
+    <<: *clickhouse-keeper
+    container_name: keeper1
+    hostname: keeper1
+    volumes:
+      - ./keeper/keeper1.xml:/etc/clickhouse-keeper/keeper.xml:ro
+      - keeper1_data:/var/lib/clickhouse-keeper
+    ports:
+      - "9181:9181"
+
+  keeper2:
+    <<: *clickhouse-keeper
+    container_name: keeper2
+    hostname: keeper2
+    volumes:
+      - ./keeper/keeper2.xml:/etc/clickhouse-keeper/keeper.xml:ro
+      - keeper2_data:/var/lib/clickhouse-keeper
+
+  keeper3:
+    <<: *clickhouse-keeper
+    container_name: keeper3
+    hostname: keeper3
+    volumes:
+      - ./keeper/keeper3.xml:/etc/clickhouse-keeper/keeper.xml:ro
+      - keeper3_data:/var/lib/clickhouse-keeper
+
+  # ---------- ClickHouse Servers ----------
+  ch1-1:
+    <<: *clickhouse-server
+    container_name: ch1-1
+    hostname: ch1-1
+    volumes:
+      - ch1_1_data:/var/lib/clickhouse
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+
+  ch1-2:
+    <<: *clickhouse-server
+    container_name: ch1-2
+    hostname: ch1-2
+    volumes:
+      - ch1_2_data:/var/lib/clickhouse
+
+  ch2-1:
+    <<: *clickhouse-server
+    container_name: ch2-1
+    hostname: ch2-1
+    volumes:
+      - ch2_1_data:/var/lib/clickhouse
+
+  ch2-2:
+    <<: *clickhouse-server
+    container_name: ch2-2
+    hostname: ch2-2
+    volumes:
+      - ch2_2_data:/var/lib/clickhouse
+
+networks:
+  ch_net:
+    driver: bridge
+
+volumes:
+  keeper1_data:
+  keeper2_data:
+  keeper3_data:
+  ch1_1_data:
+  ch1_2_data:
+  ch2_1_data:
+  ch2_2_data:
