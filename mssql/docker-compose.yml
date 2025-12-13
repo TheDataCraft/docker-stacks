@@ -1,0 +1,12 @@
+version: '3'
+services:
+  sqldata:
+    container_name: 'sqlserver'
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    environment:
+      - SA_PASSWORD=Password
+      - ACCEPT_EULA=Y
+    ports:
+      - "7014:1433"
+    volumes:
+      - ./share:/mnt/
